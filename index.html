@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Cup Pool Tracker</title>
+<style>
+/* ============ THEME TOKENS ============ */
+:root{
+  --gold:#d4af37;
+  --gold-bright:#f5d56e;
+  --silver:#c8cdd6;
+  --bronze:#cd7f32;
+  --deep:#0b1437;
+  --deep-2:#13205a;
+  --pitch:#1f7a3d;
+  --pitch-bright:#2fae5a;
+  --ink:#0a0f24;
+  --panel:rgba(255,255,255,0.06);
+  --panel-2:rgba(255,255,255,0.09);
+  --line:rgba(255,255,255,0.12);
+  --text:#eef2fb;
+  --muted:#9aa6c7;
+  --danger:#e0556b;
+  --bg-grad:radial-gradient(1200px 700px at 70% -10%, #1a2b6e 0%, #0b1437 45%, #070b22 100%);
+  --shadow:0 18px 50px rgba(0,0,0,.45);
+  --radius:18px;
+  --font-display:'Trebuchet MS','Segoe UI',system-ui,sans-serif;
+  --font-body:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+[data-theme="light"]{
+  --deep:#eef1f8; --deep-2:#e3e8f5; --ink:#f7f9ff;
+  --panel:rgba(11,20,55,0.04); --panel-2:rgba(11,20,55,0.07);
+  --line:rgba(11,20,55,0.14);
+  --text:#101936; --muted:#5a648a;
+  --bg-grad:radial-gradient(1200px 700px at 70% -10%, #dbe3fb 0%, #eef1f8 45%, #f6f8ff 100%);
+  --shadow:0 18px 50px rgba(40,60,120,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  color:var(--text);
+  background:var(--bg-grad);
+  background-attachment:fixed;
+  min-height:100vh;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:60px;
+}
+.wrap{max-width:1280px;margin:0 auto;padding:0 18px}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+input,select{font-family:inherit}
+
+/* ============ TOP BAR ============ */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px);
+  background:linear-gradient(180deg, rgba(7,11,34,.85), rgba(7,11,34,.55));
+  border-bottom:1px solid var(--line);
+}
+[data-theme="light"] .topbar{background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.6));}
+.topbar .wrap{display:flex;align-items:center;gap:14px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--font-display);font-weight:800;letter-spacing:.5px}
+.brand .mini-trophy{font-size:26px;filter:drop-shadow(0 2px 6px rgba(212,175,55,.6))}
+.brand h1{font-size:18px;text-transform:uppercase}
+.brand h1 span{color:var(--gold)}
+.topbar .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{
+  background:var(--panel-2);border:1px solid var(--line);
+  padding:9px 14px;border-radius:11px;font-size:13px;font-weight:600;
+  transition:transform .15s ease, background .15s ease, box-shadow .15s ease;
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+}
+.btn:hover{transform:translateY(-2px);background:var(--panel)}
+.btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold-bright));color:#3a2c00;border-color:transparent;font-weight:800}
+.btn.gold:hover{box-shadow:0 8px 22px rgba(212,175,55,.4)}
+.btn.danger{border-color:rgba(224,85,107,.5);color:var(--danger)}
+.btn.danger:hover{background:rgba(224,85,107,.12)}
+
+/* ============ HERO ============ */
+.hero{text-align:center;padding:42px 0 26px}
+.trophy-stage{display:flex;justify-content:center;align-items:flex-end;height:180px;position:relative}
+.trophy-glow{position:absolute;width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle, rgba(212,175,55,.35), transparent 65%);
+  filter:blur(8px);animation:pulse 4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+.trophy-svg{width:130px;height:auto;animation:float 5s ease-in-out infinite;z-index:2;
+  filter:drop-shadow(0 12px 24px rgba(0,0,0,.5))}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-14px) rotate(1deg)}}
+.hero h2{font-family:var(--font-display);font-size:clamp(28px,5vw,46px);font-weight:800;
+  text-transform:uppercase;letter-spacing:1px;margin-top:6px;
+  background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);margin-top:6px;font-size:15px}
+.hero .pitch-line{width:120px;height:4px;margin:16px auto 0;border-radius:4px;
+  background:linear-gradient(90deg,var(--pitch),var(--pitch-bright))}
+
+/* ============ SECTION ============ */
+section{margin-top:34px}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.sec-head .eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700}
+.sec-head h3{font-family:var(--font-display);font-size:22px;font-weight:800;display:flex;align-items:center;gap:9px}
+.sec-head .rule{flex:1;height:1px;background:var(--line);min-width:30px}
+
+/* ============ LEADERBOARD ============ */
+.board{display:flex;flex-direction:column;gap:10px}
+.lb-row{
+  display:grid;grid-template-columns:54px 1fr repeat(3,minmax(70px,110px));
+  align-items:center;gap:12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:14px 18px;transition:transform .18s ease, box-shadow .18s ease, border-color .18s;
+  position:relative;overflow:hidden;
+}
+.lb-row:hover{transform:translateX(4px)}
+.lb-row.r1{border-color:rgba(212,175,55,.55);background:linear-gradient(100deg,rgba(212,175,55,.16),var(--panel))}
+.lb-row.r2{border-color:rgba(200,205,214,.4)}
+.lb-row.r3{border-color:rgba(205,127,50,.4)}
+.lb-rank{display:flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:24px;font-weight:800}
+.medal{font-size:22px}
+.lb-name{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+.crown{font-size:18px;animation:bounce 2s ease infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.lb-cell{text-align:center}
+.lb-cell .num{font-family:var(--font-display);font-size:22px;font-weight:800}
+.lb-cell.pts .num{color:var(--gold)}
+.lb-cell .lbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.lb-head{display:grid;grid-template-columns:54px 1fr repeat(3,minmax(70px,110px));gap:12px;
+  padding:0 18px 4px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lb-head span:nth-child(n+3){text-align:center}
+
+/* ============ TROPHY RACE ============ */
+.race{display:flex;flex-direction:column;gap:16px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px}
+.race-row{display:grid;grid-template-columns:120px 1fr auto;align-items:center;gap:14px}
+.race-row .who{font-weight:700;display:flex;align-items:center;gap:6px}
+.track{position:relative;height:26px;background:var(--panel-2);border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:20px;
+  background:linear-gradient(90deg,var(--deep-2),var(--pitch));transition:width 1s cubic-bezier(.22,1,.36,1)}
+.race-row.lead .fill{background:linear-gradient(90deg,var(--gold),var(--gold-bright))}
+.track .runner{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:16px;transition:left 1s cubic-bezier(.22,1,.36,1);z-index:2}
+.race .finish{font-size:22px}
+.race-row .ptlabel{font-family:var(--font-display);font-weight:800;min-width:48px;text-align:right;color:var(--gold)}
+
+/* ============ STATS DASHBOARD ============ */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
+  position:relative;overflow:hidden;transition:transform .18s ease}
+.stat:hover{transform:translateY(-4px)}
+.stat::after{content:"";position:absolute;inset:0 0 auto 0;height:3px;
+  background:linear-gradient(90deg,var(--gold),var(--pitch))}
+.stat .ico{font-size:24px}
+.stat .lbl{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:8px;font-weight:700}
+.stat .val{font-family:var(--font-display);font-size:21px;font-weight:800;margin-top:3px}
+.stat .sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* ============ CONTROLS BAR ============ */
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:18px}
+.search{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;background:var(--panel-2);
+  border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.search input{background:none;border:none;outline:none;color:var(--text);width:100%;font-size:14px}
+.search input::placeholder{color:var(--muted)}
+.controls label{font-size:12px;color:var(--muted);font-weight:600}
+.controls select{background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+  border-radius:10px;padding:8px 10px;font-size:13px;outline:none}
+
+/* ============ OWNER GROUPS ============ */
+.owner-block{margin-bottom:14px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+.owner-bar{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;
+  background:linear-gradient(100deg,var(--panel-2),transparent);user-select:none;transition:background .15s}
+.owner-bar:hover{background:var(--panel-2)}
+.owner-bar .o-name{font-family:var(--font-display);font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+.owner-bar .o-pts{margin-left:auto;font-family:var(--font-display);font-weight:800;color:var(--gold);font-size:18px}
+.owner-bar .o-meta{font-size:12px;color:var(--muted);font-weight:600}
+.owner-bar .chev{transition:transform .25s ease;color:var(--muted)}
+.owner-block.collapsed .chev{transform:rotate(-90deg)}
+.owner-block.collapsed .cards{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:16px}
+
+/* ============ TEAM CARD ============ */
+.card{background:var(--panel-2);border:1px solid var(--line);border-radius:15px;padding:15px;
+  display:flex;flex-direction:column;gap:11px;transition:transform .18s ease, box-shadow .18s ease, opacity .25s;position:relative;overflow:hidden}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.card.eliminated{opacity:.5}
+.card.eliminated::before{content:"ELIMINATED";position:absolute;top:14px;right:-34px;transform:rotate(45deg);
+  background:var(--danger);color:#fff;font-size:10px;font-weight:800;letter-spacing:1px;padding:4px 40px;z-index:3}
+.card.champ{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 12px 30px rgba(212,175,55,.3)}
+.card-top{display:flex;align-items:center;gap:11px}
+.flag{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.flag-img{width:34px;height:24px;border-radius:3px;object-fit:cover;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.card-top .t-info{flex:1;min-width:0}
+.card-top .t-name{font-family:var(--font-display);font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px}
+.card-top .t-owner{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.card-pts{text-align:right}
+.card-pts .p{font-family:var(--font-display);font-size:26px;font-weight:800;color:var(--gold);line-height:1}
+.card-pts .pl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.odds-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:#04122b;
+  border:1px solid rgba(47,174,90,.4);color:var(--pitch-bright);border-radius:8px;padding:4px 8px;
+  font-family:'Courier New',monospace;font-weight:700;font-size:13px}
+[data-theme="light"] .odds-pill{background:#062a16;color:#7df0a6}
+.odds-pill input{width:62px;background:none;border:none;border-bottom:1px dashed rgba(47,174,90,.5);
+  color:inherit;font-family:inherit;font-weight:700;font-size:13px;text-align:center;outline:none}
+.status{display:flex;align-items:center;gap:8px;font-size:12px}
+.status .dot{width:9px;height:9px;border-radius:50%;background:var(--pitch-bright);flex:none}
+.status .stage-name{font-weight:600}
+.prog{height:6px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden}
+[data-theme="light"] .prog{background:rgba(11,20,55,.08)}
+.prog .bar{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--pitch),var(--gold));transition:width .6s ease}
+.card-controls{display:flex;gap:8px;align-items:center;margin-top:2px}
+.card-controls select{flex:1;background:var(--deep-2);border:1px solid var(--line);color:var(--text);
+  border-radius:9px;padding:8px;font-size:12px;outline:none}
+[data-theme="light"] .card-controls select{background:#fff}
+.icon-btn{background:var(--panel);border:1px solid var(--line);border-radius:9px;width:36px;height:36px;
+  display:flex;align-items:center;justify-content:center;font-size:15px;transition:background .15s,transform .15s}
+.icon-btn:hover{transform:scale(1.08)}
+.icon-btn.on{background:rgba(224,85,107,.18);border-color:var(--danger)}
+.log{font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px}
+.awards{display:flex;flex-wrap:wrap;gap:6px;min-height:4px}
+.awards.empty{font-size:11px;color:var(--muted);font-style:italic}
+.atag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;cursor:pointer;
+  background:rgba(47,174,90,.14);border:1px solid rgba(47,174,90,.4);color:var(--pitch-bright);
+  border-radius:20px;padding:3px 9px;transition:background .15s,transform .15s;user-select:none}
+.atag:hover{background:rgba(224,85,107,.18);border-color:var(--danger);color:var(--danger);transform:translateY(-1px)}
+.card.champ .atag[data-rem*="|champ"]{background:rgba(212,175,55,.18);border-color:var(--gold);color:var(--gold)}
+.log .tag{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:2px 8px;font-size:10px}
+
+/* ============ SETTINGS MODAL ============ */
+.modal-bg{position:fixed;inset:0;background:rgba(3,6,18,.7);backdrop-filter:blur(4px);z-index:100;
+  display:none;align-items:center;justify-content:center;padding:18px}
+.modal-bg.open{display:flex}
+.modal{background:var(--deep);border:1px solid var(--line);border-radius:20px;max-width:520px;width:100%;
+  max-height:86vh;overflow:auto;box-shadow:var(--shadow)}
+[data-theme="light"] .modal{background:#fff}
+.modal-head{display:flex;align-items:center;gap:10px;padding:20px 22px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:inherit;z-index:2}
+.modal-head h3{font-family:var(--font-display);font-size:19px;font-weight:800;flex:1}
+.modal-body{padding:18px 22px}
+.modal-body p.hint{color:var(--muted);font-size:13px;margin-bottom:16px}
+.set-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border:none}
+.set-row .sl{flex:1;font-weight:600;font-size:14px}
+.set-row input{width:90px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+  border-radius:9px;padding:8px 10px;font-size:14px;text-align:center;outline:none;font-family:var(--font-display);font-weight:700}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;
+  position:sticky;bottom:0;background:inherit}
+
+/* ============ TOAST + CONFETTI ============ */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);
+  background:var(--deep-2);border:1px solid var(--gold);color:var(--text);padding:13px 22px;border-radius:12px;
+  font-weight:700;font-size:14px;z-index:200;box-shadow:var(--shadow);transition:transform .35s cubic-bezier(.22,1,.36,1);
+  display:flex;align-items:center;gap:9px}
+.toast.show{transform:translateX(-50%) translateY(0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:150}
+
+/* ============ SYNC UI ============ */
+.sync-pill{display:inline-flex;align-items:center;gap:6px;margin:14px auto 0;font-size:12px;font-weight:700;
+  padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
+.sync-pill.off{color:var(--muted)}
+.sync-pill.ok{color:var(--pitch-bright);border-color:rgba(47,174,90,.5);background:rgba(47,174,90,.1)}
+.sync-pill.busy{color:var(--gold);border-color:rgba(212,175,55,.5);background:rgba(212,175,55,.1)}
+.sync-pill.err{color:var(--danger);border-color:rgba(224,85,107,.5);background:rgba(224,85,107,.1)}
+.howto{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px}
+.howto summary{cursor:pointer;font-weight:700;color:var(--gold)}
+.howto ol{margin:12px 0 2px 18px;color:var(--muted);line-height:1.8}
+.howto code{background:var(--panel);padding:1px 6px;border-radius:5px;font-size:12px}
+.sync-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+/* ============ FOOTER ============ */
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:720px){
+  .lb-row,.lb-head{grid-template-columns:42px 1fr repeat(3,minmax(48px,1fr));gap:6px;padding:12px 12px}
+  .lb-name{font-size:14px}
+  .lb-cell .num{font-size:17px}
+  .lb-head{font-size:8px;letter-spacing:.5px}
+  .race-row{grid-template-columns:84px 1fr auto;gap:8px}
+  .race-row .who{font-size:13px}
+  .cards{grid-template-columns:1fr}
+  .brand h1{font-size:14px}
+  .hero h2{letter-spacing:0}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body data-theme="dark">
+<canvas id="confetti"></canvas>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="mini-trophy">🏆</span>
+      <h1>World Cup <span>Pool Tracker</span></h1>
+    </div>
+    <div class="actions">
+      <button class="btn" id="themeBtn">🌙 Dark</button>
+      <button class="btn" id="settingsBtn">⚙️ Scoring</button>
+      <button class="btn" id="syncBtn">☁️ Sync</button>
+      <button class="btn" id="csvBtn">⬇️ Export CSV</button>
+      <button class="btn gold" id="saveBtn">💾 Save</button>
+      <button class="btn danger" id="resetBtn">↺ Reset</button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="wrap">
+  <div class="hero">
+    <div class="trophy-stage">
+      <div class="trophy-glow"></div>
+      <!-- trophy svg injected -->
+      <div id="trophyHolder"></div>
+    </div>
+    <h2>Race to the Cup</h2>
+    <p>Four managers. Forty-eight nations. One trophy. <span id="autosaveNote"></span></p>
+    <div id="syncStatus" class="sync-pill off">● Local only — not shared</div>
+    <div class="pitch-line"></div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <section id="leaderboardSec">
+    <div class="sec-head">
+      <span class="eyebrow">Standings</span>
+      <h3>🏅 Live Leaderboard</h3>
+      <div class="rule"></div>
+    </div>
+    <div class="lb-head">
+      <span>Rank</span><span>Manager</span><span>Points</span><span>Remaining</span><span>Out</span>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- TROPHY RACE -->
+  <section id="raceSec">
+    <div class="sec-head">
+      <span class="eyebrow">Momentum</span>
+      <h3>🏁 Trophy Race</h3>
+      <div class="rule"></div>
+    </div>
+    <div class="race" id="race"></div>
+  </section>
+
+  <!-- STATS -->
+  <section id="statsSec">
+    <div class="sec-head">
+      <span class="eyebrow">Insights</span>
+      <h3>📊 Statistics Dashboard</h3>
+      <div class="rule"></div>
+    </div>
+    <div class="stats-grid" id="stats"></div>
+  </section>
+
+  <!-- TEAMS -->
+  <section id="teamsSec">
+    <div class="sec-head">
+      <span class="eyebrow">Squads</span>
+      <h3>⚽ Team Management</h3>
+      <div class="rule"></div>
+    </div>
+    <div class="controls">
+      <div class="search">🔎<input type="text" id="search" placeholder="Search team, owner, or odds…"></div>
+      <label>Sort
+        <select id="sortBy">
+          <option value="points">Points (high→low)</option>
+          <option value="name">Team name (A→Z)</option>
+          <option value="owner">Owner</option>
+          <option value="odds">Odds (best first)</option>
+        </select>
+      </label>
+      <label>View
+        <select id="viewBy">
+          <option value="grouped">Grouped by owner</option>
+          <option value="flat">All teams</option>
+        </select>
+      </label>
+    </div>
+    <div id="teamsArea"></div>
+  </section>
+
+  <div class="foot">
+    Built for the office pool · Auto-saves to this browser · <span id="footStamp"></span>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <span style="font-size:22px">⚙️</span>
+      <h3>Scoring Settings</h3>
+      <button class="btn" id="closeModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint">Set how many points each achievement is worth. Changes recalculate every team instantly. March Madness–style escalation is loaded by default.</p>
+      <div id="settingsRows"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="restoreDefaults">Restore defaults</button>
+      <button class="btn gold" id="applySettings">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC MODAL -->
+<div class="modal-bg" id="syncModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span style="font-size:22px">☁️</span>
+      <h3>Shared Cloud Sync</h3>
+      <button class="btn" id="closeSync">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint">Connect a free <b>JSONBin</b> bin so everyone with the link sees and edits the same live scores. Once set up, the link saves to the cloud automatically — friends never have to update anything by hand.</p>
+      <details class="howto">
+        <summary>How to get your two values (2 minutes)</summary>
+        <ol>
+          <li>Go to <b>jsonbin.io</b> and sign up free.</li>
+          <li>Click <b>Create Bin</b>, leave the contents as <code>{}</code>, and Create. Copy the <b>Bin ID</b> from the URL or the bin header.</li>
+          <li>Open <b>API Keys</b> in your account and copy your <b>Master Key</b> (starts with <code>$2a$…</code>).</li>
+          <li>Paste both below and click <b>Connect & push</b>.</li>
+        </ol>
+      </details>
+      <div class="set-row"><span class="sl">Bin ID</span>
+        <input type="text" id="binId" placeholder="e.g. 65f0a1b2c3d4…" style="width:200px">
+      </div>
+      <div class="set-row"><span class="sl">Master Key</span>
+        <input type="text" id="binKey" placeholder="$2a$10$…" style="width:200px">
+      </div>
+      <p class="hint" style="margin-top:14px">⚠️ Anyone who opens the shared page can edit scores — that's the mode you chose. The key is stored in this file, so only share it with people you trust to edit the pool.</p>
+      <div class="sync-actions">
+        <button class="btn" id="pullBtn">⬇️ Pull from cloud</button>
+        <button class="btn gold" id="connectBtn">☁️ Connect &amp; push</button>
+        <button class="btn danger" id="disconnectBtn">Disconnect</button>
+      </div>
+      <p class="hint" id="syncMsg" style="margin-top:12px"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn gold" id="closeSync2">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   WORLD CUP POOL TRACKER — vanilla JS, single file
+   ========================================================= */
+
+/* ---- Trophy SVG ---- */
+document.getElementById('trophyHolder').innerHTML = `
+<svg class="trophy-svg" viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg" aria-label="World Cup trophy">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7e08a"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#9a7a1e"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5d56e"/><stop offset="1" stop-color="#b8901f"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="150" rx="30" ry="7" fill="rgba(0,0,0,.25)"/>
+  <rect x="42" y="128" width="36" height="14" rx="3" fill="url(#g2)"/>
+  <rect x="38" y="140" width="44" height="8" rx="3" fill="url(#g1)"/>
+  <path d="M52 128 C50 110 48 96 50 86 L70 86 C72 96 70 110 68 128 Z" fill="url(#g2)"/>
+  <path d="M30 30 C24 30 22 38 26 50 C30 62 42 70 50 72 L50 60 C44 56 38 48 36 40 C46 40 46 32 44 30 Z" fill="url(#g1)"/>
+  <path d="M90 30 C96 30 98 38 94 50 C90 62 78 70 70 72 L70 60 C76 56 82 48 84 40 C74 40 74 32 76 30 Z" fill="url(#g1)"/>
+  <path d="M40 14 C40 12 42 10 46 10 L74 10 C78 10 80 12 80 14 C80 50 74 78 60 90 C46 78 40 50 40 14 Z" fill="url(#g1)" stroke="#fff4cf" stroke-width="1.2"/>
+  <ellipse cx="60" cy="42" rx="10" ry="16" fill="rgba(255,255,255,.22)"/>
+</svg>`;
+
+/* ---- Stage / scoring definitions ---- */
+const STAGE_ORDER = ['none','gw','gd','r32','r16','qf','sf','final','champ'];
+const STAGE_LABEL = {
+  none:'Not started', gw:'Group Stage Win', gd:'Group Stage Draw',
+  r32:'Round of 32 Qualified', r16:'Round of 16 Qualified', qf:'Quarterfinal Qualified',
+  sf:'Semifinal Qualified', final:'Final Qualified', champ:'World Cup Champion'
+};
+const DROPDOWN_STAGES = ['gw','gd','r32','r16','qf','sf','final','champ'];
+const DEFAULT_POINTS = { gw:3, gd:1, r32:4, r16:7, qf:11, sf:16, final:22, champ:30 };
+
+/* ---- Participants & teams (flags as emoji) ---- */
+const SEED = {
+  Andrew: [
+    ['France','🇫🇷','+650'],['Germany','🇩🇪','+1200'],['Norway','🇳🇴','+5000'],
+    ['Uruguay','🇺🇾','+3000'],['Switzerland','🇨🇭','+6000'],['Turkiye','🇹🇷','+8000'],
+    ['Bosnia','🇧🇦','+20000'],['Canada','🇨🇦','+10000'],['Tunisia','🇹🇳','+25000'],
+    ['Saudi Arabia','🇸🇦','+30000'],['Iraq','🇮🇶','+50000'],['Jordan','🇯🇴','+50000']
+  ],
+  Chase: [
+    ['Brazil','🇧🇷','+700'],['England','🏴','+750'],['Belgium','🇧🇪','+2500'],
+    ['Colombia','🇨🇴','+3300'],['Senegal','🇸🇳','+6600'],['Ivory Coast','🇨🇮','+15000'],
+    ['Egypt','🇪🇬','+12000'],['Ghana','🇬🇭','+15000'],['Cape Verde','🇨🇻','+50000'],
+    ['DR Congo','🇨🇩','+30000'],['Haiti','🇭🇹','+50000'],['Paraguay','🇵🇾','+20000']
+  ],
+  Max: [
+    ['Portugal','🇵🇹','+1000'],['Argentina','🇦🇷','+550'],['Japan','🇯🇵','+4000'],
+    ['Mexico','🇲🇽','+5000'],['Ecuador','🇪🇨','+8000'],['Sweden','🇸🇪','+12000'],
+    ['Austria','🇦🇹','+10000'],['Czechia','🇨🇿','+15000'],['Australia','🇦🇺','+12000'],
+    ['Uzbekistan','🇺🇿','+50000'],['New Zealand','🇳🇿','+50000'],['Qatar','🇶🇦','+40000']
+  ],
+  Vinnie: [
+    ['Spain','🇪🇸','+600'],['Netherlands','🇳🇱','+1100'],['USA','🇺🇸','+4000'],
+    ['Croatia','🇭🇷','+3300'],['Morocco','🇲🇦','+4000'],['South Korea','🇰🇷','+6600'],
+    ['Scotland','🏴','+20000'],['Algeria','🇩🇿','+15000'],['Iran','🇮🇷','+25000'],
+    ['Panama','🇵🇦','+50000'],['Curacao','🇨🇼','+100000'],['South Africa','🇿🇦','+20000']
+  ]
+};
+const OWNERS = Object.keys(SEED);
+
+/* ---- State ---- */
+let STATE = { points:{...DEFAULT_POINTS}, teams:[], collapsed:{}, theme:'dark' };
+const KEY = 'wcPoolTracker.v1';
+const CLOUD_KEY = 'wcPoolTracker.cloud';
+
+/* ---- Cloud sync config (JSONBin) ---- */
+let CLOUD = { binId:'', binKey:'' };      // loaded from localStorage; persists the connection
+let cloudBusy = false;                     // prevents overlapping writes
+let lastPushSig = '';                      // skip redundant writes
+function cloudEnabled(){ return !!(CLOUD.binId && CLOUD.binKey); }
+function loadCloudCfg(){
+  try{ const c = JSON.parse(localStorage.getItem(CLOUD_KEY)||'{}'); CLOUD.binId=c.binId||''; CLOUD.binKey=c.binKey||''; }catch(e){}
+}
+function saveCloudCfg(){ localStorage.setItem(CLOUD_KEY, JSON.stringify(CLOUD)); }
+function binURL(){ return `https://api.jsonbin.io/v3/b/${CLOUD.binId}`; }
+
+function setSyncStatus(kind,text){
+  const el = document.getElementById('syncStatus');
+  el.className = 'sync-pill '+kind;
+  el.textContent = (kind==='ok'?'● ':kind==='busy'?'◌ ':kind==='err'?'● ':'● ')+text;
+}
+
+function snapshotForCloud(){
+  // only the shared state — not the local theme preference
+  return { points:STATE.points, teams:STATE.teams, collapsed:STATE.collapsed, _t:Date.now() };
+}
+
+async function cloudPush(){
+  if(!cloudEnabled() || cloudBusy) return;
+  const payload = snapshotForCloud();
+  const sig = JSON.stringify({p:payload.points,t:payload.teams,c:payload.collapsed});
+  if(sig===lastPushSig) return;           // nothing changed
+  cloudBusy = true; setSyncStatus('busy','Saving to cloud…');
+  try{
+    const res = await fetch(binURL(), {
+      method:'PUT',
+      headers:{'Content-Type':'application/json','X-Master-Key':CLOUD.binKey},
+      body: JSON.stringify(payload)
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    lastPushSig = sig;
+    setSyncStatus('ok','Synced — shared with everyone');
+  }catch(e){
+    setSyncStatus('err','Sync failed — saved locally');
+  }finally{ cloudBusy = false; }
+}
+
+async function cloudPull(applyAndRender){
+  if(!cloudEnabled()) return false;
+  setSyncStatus('busy','Loading from cloud…');
+  try{
+    const res = await fetch(binURL()+'/latest', { headers:{'X-Master-Key':CLOUD.binKey} });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    const rec = data.record || {};
+    if(rec.teams && Array.isArray(rec.teams)){
+      STATE.points = {...DEFAULT_POINTS, ...(rec.points||{})};
+      STATE.collapsed = rec.collapsed||{};
+      const fresh = buildFreshTeams();
+      const map={}; rec.teams.forEach(t=>map[t.id]=t);
+      fresh.forEach(t=>mergeTeam(t, map[t.id]));
+      STATE.teams = fresh;
+      lastPushSig = JSON.stringify({p:STATE.points,t:STATE.teams,c:STATE.collapsed});
+      localStorage.setItem(KEY, JSON.stringify(STATE));
+    }
+    setSyncStatus('ok','Synced — shared with everyone');
+    if(applyAndRender) render();
+    return true;
+  }catch(e){
+    setSyncStatus('err','Could not reach cloud');
+    return false;
+  }
+}
+
+/* periodic refresh so edits from friends appear */
+let pollTimer=null;
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  if(!cloudEnabled()) return;
+  pollTimer = setInterval(()=>{ if(!cloudBusy && document.visibilityState==='visible') cloudPull(true); }, 8000);
+}
+
+function buildFreshTeams(){
+  const teams=[];
+  OWNERS.forEach(owner=>{
+    SEED[owner].forEach(([name,flag,odds])=>{
+      teams.push({ id: name.replace(/\s+/g,'_'), name, flag, owner, odds, eliminated:false, awards:[] });
+    });
+  });
+  return teams;
+}
+
+/* ---- Persistence ---- */
+let pushTimer=null;
+function save(silent){
+  STATE.theme = document.body.getAttribute('data-theme');
+  localStorage.setItem(KEY, JSON.stringify(STATE));
+  if(!silent) toast('💾 Pool saved');
+  stamp();
+  if(cloudEnabled()){
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(cloudPush, 800); // debounce rapid edits into one write
+  }
+}
+/* Convert a team record from cloud/local into awards list (migrates old stage-only data) */
+function awardsFromRecord(o){
+  if(Array.isArray(o.awards)) return o.awards.slice();
+  // legacy: derive awards from a single stage value
+  const s = o.stage;
+  if(!s || s==='none') return [];
+  if(s==='gw' || s==='gd') return [s];
+  // knockout ladder implied everything up to that round
+  const ladder = ['r32','r16','qf','sf','final','champ'];
+  const idx = ladder.indexOf(s);
+  return idx>=0 ? ladder.slice(0, idx+1) : [];
+}
+function mergeTeam(t, o){
+  if(!o) return;
+  t.awards = awardsFromRecord(o);
+  t.eliminated = !!o.eliminated;
+  if(o.odds) t.odds = o.odds;
+}
+
+function load(){
+  const raw = localStorage.getItem(KEY);
+  if(raw){
+    try{
+      const s = JSON.parse(raw);
+      STATE.points = {...DEFAULT_POINTS, ...(s.points||{})};
+      STATE.collapsed = s.collapsed||{};
+      STATE.theme = s.theme||'dark';
+      const fresh = buildFreshTeams();
+      if(Array.isArray(s.teams)){
+        const map={}; s.teams.forEach(t=>map[t.id]=t);
+        fresh.forEach(t=>mergeTeam(t, map[t.id]));
+      }
+      STATE.teams = fresh;
+    }catch(e){ STATE.teams = buildFreshTeams(); }
+  } else {
+    STATE.teams = buildFreshTeams();
+  }
+  document.body.setAttribute('data-theme', STATE.theme);
+  updateThemeBtn();
+}
+
+/* ---- Scoring ---- */
+const KNOCKOUT = ['r32','r16','qf','sf','final','champ'];
+function teamPoints(t){
+  const p = STATE.points;
+  const aw = t.awards || [];
+  let total = 0;
+  for(const a of aw){ total += (p[a]||0); }
+  return total;
+}
+/* furthest knockout round reached, for status display */
+function highestStage(t){
+  const aw = t.awards || [];
+  for(let i=KNOCKOUT.length-1;i>=0;i--){ if(aw.includes(KNOCKOUT[i])) return KNOCKOUT[i]; }
+  if(aw.includes('gw')||aw.includes('gd')) return 'group';
+  return 'none';
+}
+function isChampion(t){ return (t.awards||[]).includes('champ'); }
+function ownerStats(owner){
+  const ts = STATE.teams.filter(t=>t.owner===owner);
+  const pts = ts.reduce((a,t)=>a+teamPoints(t),0);
+  const out = ts.filter(t=>t.eliminated).length;
+  return { pts, remaining: ts.length-out, out, total:ts.length };
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function render(){ renderBoard(); renderRace(); renderStats(); renderTeams(); }
+
+function rankedOwners(){
+  return OWNERS.map(o=>({owner:o, ...ownerStats(o)}))
+    .sort((a,b)=> b.pts-a.pts || b.remaining-a.remaining || a.owner.localeCompare(b.owner));
+}
+
+const MEDALS=['🥇','🥈','🥉'];
+function renderBoard(){
+  const data = rankedOwners();
+  const el = document.getElementById('board');
+  el.innerHTML = data.map((d,i)=>`
+    <div class="lb-row ${i<3?'r'+(i+1):''}">
+      <div class="lb-rank">${i+1}<span class="medal">${MEDALS[i]||''}</span></div>
+      <div class="lb-name">${d.owner}${i===0?'<span class="crown">👑</span>':''}</div>
+      <div class="lb-cell pts"><div class="num">${d.pts}</div><div class="lbl">Points</div></div>
+      <div class="lb-cell"><div class="num">${d.remaining}</div><div class="lbl">Remaining</div></div>
+      <div class="lb-cell"><div class="num">${d.out}</div><div class="lbl">Eliminated</div></div>
+    </div>`).join('');
+}
+
+function renderRace(){
+  const data = rankedOwners();
+  const max = Math.max(1, ...data.map(d=>d.pts), 1);
+  const el = document.getElementById('race');
+  el.innerHTML = data.map((d,i)=>{
+    const pct = Math.round((d.pts/max)*100);
+    return `<div class="race-row ${i===0&&d.pts>0?'lead':''}">
+      <div class="who">${i===0&&d.pts>0?'👑 ':''}${d.owner}</div>
+      <div class="track">
+        <div class="fill" style="width:${pct}%"></div>
+        <div class="runner" style="left:${Math.max(4,pct)}%">${i===0&&d.pts>0?'🏃‍♂️💨':'🏃'}</div>
+      </div>
+      <div class="ptlabel">${d.pts}</div>
+    </div>`;
+  }).join('') + `<div style="text-align:right" class="finish">🏆 Finish line</div>`;
+}
+
+function parseOdds(o){ const n=parseInt(String(o).replace(/[^\-\d]/g,''),10); return isNaN(n)?999999:Math.abs(n); }
+function impliedProb(o){ const n=parseOdds(o); return n>0? (100/(n+100))*100 : 0; }
+
+function renderStats(){
+  const teams = STATE.teams;
+  const live = teams.filter(t=>!t.eliminated);
+  const topTeam = [...teams].sort((a,b)=>teamPoints(b)-teamPoints(a))[0];
+  const ranked = rankedOwners();
+  const topOwner = ranked[0];
+  const mostRemaining = [...ranked].sort((a,b)=>b.remaining-a.remaining)[0];
+  const totalPts = ranked.reduce((a,d)=>a+d.pts,0);
+  // favorites: best odds among non-eliminated
+  const fav = [...live].sort((a,b)=>parseOdds(a.odds)-parseOdds(b.odds))[0];
+  // projected winner = highest combined implied championship prob across each manager's live teams
+  const proj = ranked.map(d=>{
+    const prob = teams.filter(t=>t.owner===d.owner && !t.eliminated)
+      .reduce((a,t)=>a+impliedProb(t.odds),0);
+    return {owner:d.owner, prob};
+  }).sort((a,b)=>b.prob-a.prob)[0];
+
+  const cards = [
+    {ico:'🔥',lbl:'Highest Scoring Team',val:topTeam?`${topTeam.flag} ${topTeam.name}`:'—',sub:topTeam?`${teamPoints(topTeam)} pts`:''},
+    {ico:'⭐',lbl:'Highest Scoring Owner',val:topOwner?topOwner.owner:'—',sub:topOwner?`${topOwner.pts} pts`:''},
+    {ico:'🛡️',lbl:'Most Teams Remaining',val:mostRemaining?mostRemaining.owner:'—',sub:mostRemaining?`${mostRemaining.remaining} alive`:''},
+    {ico:'💎',lbl:'Championship Favorite',val:fav?`${fav.flag} ${fav.name}`:'—',sub:fav?`${fav.odds} · ${impliedProb(fav.odds).toFixed(1)}%`:''},
+    {ico:'🔮',lbl:'Projected Winner',val:proj?proj.owner:'—',sub:proj?`${proj.prob.toFixed(1)}% odds weight`:''},
+    {ico:'🎯',lbl:'Total Pool Points',val:totalPts,sub:`across ${teams.length} teams`}
+  ];
+  document.getElementById('stats').innerHTML = cards.map(c=>`
+    <div class="stat">
+      <div class="ico">${c.ico}</div>
+      <div class="lbl">${c.lbl}</div>
+      <div class="val">${c.val}</div>
+      <div class="sub">${c.sub}</div>
+    </div>`).join('');
+}
+
+/* ---- Team cards ---- */
+function maxLadderPoints(){
+  // a champion's full run: every knockout round once + a couple group wins, for the bar scale
+  const p = STATE.points;
+  return KNOCKOUT.reduce((a,s)=>a+(p[s]||0),0) + p.gw*2;
+}
+function progressPct(t){
+  const max = maxLadderPoints();
+  return Math.min(100, Math.round((teamPoints(t)/Math.max(1,max))*100));
+}
+function awardCounts(t){
+  const c={}; (t.awards||[]).forEach(a=>c[a]=(c[a]||0)+1); return c;
+}
+function statusText(t){
+  if(t.eliminated) return 'Eliminated';
+  const hs = highestStage(t);
+  if(hs==='none') return 'Not started';
+  if(hs==='group') return 'Group stage';
+  return STAGE_LABEL[hs];
+}
+function teamCardHTML(t){
+  const counts = awardCounts(t);
+  // build dropdown: group results always selectable; knockout rounds disabled once earned
+  const opts = `<option value="">＋ Award points…</option>` +
+    DROPDOWN_STAGES.map(s=>{
+      const once = KNOCKOUT.includes(s);
+      const earned = once && counts[s];
+      return `<option value="${s}" ${earned?'disabled':''}>${STAGE_LABEL[s]} (+${STATE.points[s]})${earned?' ✓':''}</option>`;
+    }).join('');
+  const champ = isChampion(t);
+  // tag log with running counts and remove buttons
+  const tagOrder = ['gw','gd',...KNOCKOUT];
+  const tags = tagOrder.filter(s=>counts[s]).map(s=>{
+    const n = counts[s];
+    const label = ({gw:'Group W',gd:'Group D',r32:'R32',r16:'R16',qf:'QF',sf:'SF',final:'Final',champ:'Champion'})[s];
+    return `<span class="atag" data-rem="${t.id}|${s}" title="Remove one ${STAGE_LABEL[s]}">${label}${n>1?' ×'+n:''} +${STATE.points[s]*n} ✕</span>`;
+  }).join('');
+  return `<div class="card ${t.eliminated?'eliminated':''} ${champ?'champ':''}" data-id="${t.id}">
+    <div class="card-top">
+      <span class="flag">${t.flag}</span>
+      <div class="t-info">
+        <div class="t-name">${t.name}${champ?' 🏆':''}</div>
+        <div class="t-owner">${t.owner}</div>
+      </div>
+      <div class="card-pts"><div class="p">${teamPoints(t)}</div><div class="pl">pts</div></div>
+    </div>
+    <div class="odds-pill">📈 <input type="text" value="${t.odds}" data-odds="${t.id}" aria-label="odds for ${t.name}"></div>
+    <div class="status">
+      <span class="dot" style="background:${t.eliminated?'var(--danger)':'var(--pitch-bright)'}"></span>
+      <span class="stage-name">${statusText(t)}</span>
+    </div>
+    <div class="prog"><div class="bar" style="width:${t.eliminated?0:progressPct(t)}%"></div></div>
+    ${tags?`<div class="awards">${tags}</div>`:`<div class="awards empty">No points yet — pick from the menu below</div>`}
+    <div class="card-controls">
+      <select data-add="${t.id}">${opts}</select>
+      <button class="icon-btn ${t.eliminated?'on':''}" data-elim="${t.id}" title="Toggle elimination">${t.eliminated?'💀':'❌'}</button>
+    </div>
+  </div>`;
+}
+
+function filterSortTeams(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const sort = document.getElementById('sortBy').value;
+  let list = STATE.teams.filter(t=>!q ||
+    t.name.toLowerCase().includes(q) || t.owner.toLowerCase().includes(q) || String(t.odds).toLowerCase().includes(q));
+  const cmp = {
+    points:(a,b)=>teamPoints(b)-teamPoints(a)||a.name.localeCompare(b.name),
+    name:(a,b)=>a.name.localeCompare(b.name),
+    owner:(a,b)=>a.owner.localeCompare(b.owner)||a.name.localeCompare(b.name),
+    odds:(a,b)=>parseOdds(a.odds)-parseOdds(b.odds)
+  }[sort];
+  return list.sort(cmp);
+}
+
+function renderTeams(){
+  const view = document.getElementById('viewBy').value;
+  const area = document.getElementById('teamsArea');
+  const list = filterSortTeams();
+  if(view==='flat'){
+    area.innerHTML = `<div class="cards">${list.map(teamCardHTML).join('')}</div>`;
+  } else {
+    // grouped by owner, ordered by leaderboard rank
+    const order = rankedOwners().map(d=>d.owner);
+    area.innerHTML = order.map(owner=>{
+      const ts = list.filter(t=>t.owner===owner);
+      if(!ts.length) return '';
+      const st = ownerStats(owner);
+      const collapsed = STATE.collapsed[owner] ? 'collapsed':'';
+      return `<div class="owner-block ${collapsed}" data-owner="${owner}">
+        <div class="owner-bar" data-toggle="${owner}">
+          <span class="chev">▼</span>
+          <span class="o-name">${owner}</span>
+          <span class="o-meta">${st.remaining} alive · ${st.out} out</span>
+          <span class="o-pts">${st.pts} pts</span>
+        </div>
+        <div class="cards">${ts.map(teamCardHTML).join('')}</div>
+      </div>`;
+    }).join('');
+  }
+  bindCards();
+}
+
+/* ---- Card event binding (delegation kept simple) ---- */
+function bindCards(){
+  document.querySelectorAll('[data-add]').forEach(sel=>{
+    sel.onchange = e=>{
+      const val = e.target.value;
+      if(!val) return;                       // placeholder selected, ignore
+      const t = STATE.teams.find(x=>x.id===e.target.dataset.add);
+      t.awards = t.awards || [];
+      // knockout rounds only once; group results stack
+      if(KNOCKOUT.includes(val) && t.awards.includes(val)){
+        e.target.value=''; return;
+      }
+      t.awards.push(val);
+      t.eliminated = false;                  // awarding points means they're still in
+      if(val==='champ'){ confetti(); toast(`🏆 ${t.name} are World Cup Champions!`); }
+      else { toast(`+${STATE.points[val]} ${t.name}`); }
+      e.target.value='';                     // reset dropdown for the next pick
+      save(true); render();
+    };
+  });
+  document.querySelectorAll('[data-rem]').forEach(tag=>{
+    tag.onclick = e=>{
+      const [id,stage] = e.currentTarget.dataset.rem.split('|');
+      const t = STATE.teams.find(x=>x.id===id);
+      const i = (t.awards||[]).lastIndexOf(stage);
+      if(i>=0) t.awards.splice(i,1);          // remove one of that type
+      save(true); render();
+    };
+  });
+  document.querySelectorAll('[data-elim]').forEach(btn=>{
+    btn.onclick = e=>{
+      const t = STATE.teams.find(x=>x.id===e.currentTarget.dataset.elim);
+      t.eliminated = !t.eliminated;
+      save(true); render();
+    };
+  });
+  document.querySelectorAll('[data-odds]').forEach(inp=>{
+    inp.onchange = e=>{
+      const t = STATE.teams.find(x=>x.id===e.target.dataset.odds);
+      t.odds = e.target.value.trim()||'—';
+      save(true); renderStats();
+    };
+  });
+  document.querySelectorAll('[data-toggle]').forEach(bar=>{
+    bar.onclick = e=>{
+      const owner = e.currentTarget.dataset.toggle;
+      STATE.collapsed[owner] = !STATE.collapsed[owner];
+      e.currentTarget.closest('.owner-block').classList.toggle('collapsed');
+      save(true);
+    };
+  });
+}
+
+/* =========================================================
+   SYNC MODAL
+   ========================================================= */
+function openSync(){
+  document.getElementById('binId').value = CLOUD.binId;
+  document.getElementById('binKey').value = CLOUD.binKey;
+  document.getElementById('syncMsg').textContent = cloudEnabled()
+    ? '✅ Connected. Scores save to the cloud automatically.'
+    : 'Not connected yet — this pool is only on your device.';
+  document.getElementById('syncModal').classList.add('open');
+}
+function setSyncMsg(t){ document.getElementById('syncMsg').textContent = t; }
+document.getElementById('syncBtn').onclick = openSync;
+document.getElementById('closeSync').onclick = ()=>document.getElementById('syncModal').classList.remove('open');
+document.getElementById('closeSync2').onclick = ()=>document.getElementById('syncModal').classList.remove('open');
+document.getElementById('syncModal').onclick = e=>{ if(e.target.id==='syncModal') e.target.classList.remove('open'); };
+
+document.getElementById('connectBtn').onclick = async ()=>{
+  const id = document.getElementById('binId').value.trim();
+  const key = document.getElementById('binKey').value.trim();
+  if(!id || !key){ setSyncMsg('⚠️ Enter both the Bin ID and Master Key.'); return; }
+  CLOUD.binId = id; CLOUD.binKey = key; saveCloudCfg();
+  setSyncMsg('Connecting…');
+  lastPushSig=''; await cloudPush();
+  if(cloudEnabled()) { setSyncMsg('✅ Connected and pushed. Share the link — everyone edits the same pool.'); startPolling(); toast('☁️ Cloud sync on'); }
+};
+document.getElementById('pullBtn').onclick = async ()=>{
+  const id = document.getElementById('binId').value.trim();
+  const key = document.getElementById('binKey').value.trim();
+  if(id&&key){ CLOUD.binId=id; CLOUD.binKey=key; saveCloudCfg(); }
+  if(!cloudEnabled()){ setSyncMsg('⚠️ Enter both values first.'); return; }
+  const ok = await cloudPull(true);
+  setSyncMsg(ok?'⬇️ Pulled the latest shared scores.':'Could not reach the cloud — check your values.');
+  if(ok) startPolling();
+};
+document.getElementById('disconnectBtn').onclick = ()=>{
+  CLOUD={binId:'',binKey:''}; saveCloudCfg(); if(pollTimer) clearInterval(pollTimer);
+  setSyncStatus('off','Local only — not shared');
+  setSyncMsg('Disconnected. Scores now save only on this device.');
+  document.getElementById('binId').value=''; document.getElementById('binKey').value='';
+  toast('Cloud sync off');
+};
+
+/* =========================================================
+   SETTINGS MODAL
+   ========================================================= */
+function openSettings(){
+  const rows = DROPDOWN_STAGES.map(s=>`
+    <div class="set-row">
+      <span class="sl">${STAGE_LABEL[s]}</span>
+      <input type="number" min="0" value="${STATE.points[s]}" data-pset="${s}">
+    </div>`).join('');
+  document.getElementById('settingsRows').innerHTML = rows;
+  document.getElementById('modal').classList.add('open');
+}
+document.getElementById('settingsBtn').onclick = openSettings;
+document.getElementById('closeModal').onclick = ()=>document.getElementById('modal').classList.remove('open');
+document.getElementById('modal').onclick = e=>{ if(e.target.id==='modal') e.target.classList.remove('open'); };
+document.getElementById('applySettings').onclick = ()=>{
+  document.querySelectorAll('[data-pset]').forEach(inp=>{
+    const v = parseInt(inp.value,10);
+    STATE.points[inp.dataset.pset] = isNaN(v)?0:v;
+  });
+  document.getElementById('modal').classList.remove('open');
+  save(true); render(); toast('⚙️ Scoring updated');
+};
+document.getElementById('restoreDefaults').onclick = ()=>{
+  STATE.points = {...DEFAULT_POINTS}; openSettings(); toast('Defaults restored — click Apply');
+};
+
+/* =========================================================
+   TOOLBAR ACTIONS
+   ========================================================= */
+document.getElementById('saveBtn').onclick = ()=>save(false);
+
+document.getElementById('resetBtn').onclick = ()=>{
+  if(confirm('Reset the entire pool? All points, stages, eliminations and odds return to the starting state. This cannot be undone.')){
+    localStorage.removeItem(KEY);
+    STATE = { points:{...DEFAULT_POINTS}, teams:buildFreshTeams(), collapsed:{}, theme:document.body.getAttribute('data-theme') };
+    save(true); render(); toast('↺ Pool reset');
+  }
+};
+
+document.getElementById('csvBtn').onclick = ()=>{
+  let rows = [['Rank','Manager','Points','Teams Remaining','Teams Eliminated']];
+  rankedOwners().forEach((d,i)=>rows.push([i+1,d.owner,d.pts,d.remaining,d.out]));
+  rows.push([]); rows.push(['Team','Owner','Status','Points','Odds','Eliminated','Awards']);
+  STATE.teams.forEach(t=>{
+    const c = awardCounts(t);
+    const summary = ['gw','gd',...KNOCKOUT].filter(s=>c[s]).map(s=>`${STAGE_LABEL[s]}${c[s]>1?' x'+c[s]:''}`).join('; ');
+    rows.push([t.name,t.owner,statusText(t),teamPoints(t),t.odds,t.eliminated?'Yes':'No',summary]);
+  });
+  const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'world_cup_pool_standings.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('⬇️ CSV exported');
+};
+
+/* theme */
+function updateThemeBtn(){
+  const dark = document.body.getAttribute('data-theme')==='dark';
+  document.getElementById('themeBtn').textContent = dark?'🌙 Dark':'☀️ Light';
+}
+document.getElementById('themeBtn').onclick = ()=>{
+  const dark = document.body.getAttribute('data-theme')==='dark';
+  document.body.setAttribute('data-theme', dark?'light':'dark');
+  updateThemeBtn(); save(true);
+};
+
+/* search / sort / view */
+['search','sortBy','viewBy'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', renderTeams);
+});
+
+/* =========================================================
+   TOAST + CONFETTI
+   ========================================================= */
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2600);
+}
+
+function confetti(){
+  const c = document.getElementById('confetti');
+  const ctx = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const colors = ['#d4af37','#f5d56e','#2fae5a','#13205a','#ffffff','#cd7f32'];
+  const N = 160;
+  const parts = Array.from({length:N},()=>({
+    x:Math.random()*c.width, y:-20-Math.random()*c.height*0.4,
+    r:4+Math.random()*6, c:colors[(Math.random()*colors.length)|0],
+    vy:2+Math.random()*4, vx:-2+Math.random()*4, rot:Math.random()*6, vr:-.2+Math.random()*.4
+  }));
+  let frames=0;
+  (function tick(){
+    ctx.clearRect(0,0,c.width,c.height);
+    parts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.vy+=0.04;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.c; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*1.6); ctx.restore();
+    });
+    frames++;
+    if(frames<200) requestAnimationFrame(tick);
+    else ctx.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+/* =========================================================
+   INIT + AUTOSAVE
+   ========================================================= */
+function stamp(){
+  const d = new Date();
+  document.getElementById('footStamp').textContent = 'Last saved '+d.toLocaleString();
+  document.getElementById('autosaveNote').textContent = '';
+}
+load();
+render();
+stamp();
+
+/* cloud bootstrap: if a connection is saved in this browser, pull shared scores on open */
+loadCloudCfg();
+if(cloudEnabled()){
+  setSyncStatus('busy','Connecting to shared pool…');
+  cloudPull(true).then(ok=>{ if(ok) startPolling(); });
+} else {
+  setSyncStatus('off','Local only — not shared');
+}
+
+setInterval(()=>save(true), 20000); // periodic autosave
+window.addEventListener('beforeunload', ()=>save(true));
+</script>
+</body>
+</html>

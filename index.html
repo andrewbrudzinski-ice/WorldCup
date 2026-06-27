@@ -517,8 +517,9 @@ const CLOUD_KEY = 'wcPoolTracker.cloud';
 
 /* ---- Cloud sync config (JSONBin) ---- */
 let CLOUD = { binId:'', binKey:'' };      // loaded from localStorage; persists the connection
-let cloudBusy = false;                     // prevents overlapping writes
+let cloudBusy = false;                     // prevents overlapping reads/writes
 let lastPushSig = '';                      // skip redundant writes
+let pendingPush = false;                   // local edits awaiting a cloud push — don't let polling overwrite them
 function cloudEnabled(){ return !!(CLOUD.binId && CLOUD.binKey); }
 function loadCloudCfg(){
   try{ const c = JSON.parse(localStorage.getItem(CLOUD_KEY)||'{}'); CLOUD.binId=c.binId||''; CLOUD.binKey=c.binKey||''; }catch(e){}
@@ -538,10 +539,12 @@ function snapshotForCloud(){
 }
 
 async function cloudPush(){
-  if(!cloudEnabled() || cloudBusy) return;
+  if(!cloudEnabled()) return;
+  // a read/write is already running — try again shortly so this edit isn't dropped
+  if(cloudBusy){ clearTimeout(pushTimer); pushTimer = setTimeout(cloudPush, 600); return; }
   const payload = snapshotForCloud();
   const sig = JSON.stringify({p:payload.points,t:payload.teams,c:payload.collapsed});
-  if(sig===lastPushSig) return;           // nothing changed
+  if(sig===lastPushSig){ pendingPush = false; return; }   // nothing changed
   cloudBusy = true; setSyncStatus('busy','Saving to cloud…');
   try{
     const res = await fetch(binURL(), {
@@ -551,37 +554,47 @@ async function cloudPush(){
     });
     if(!res.ok) throw new Error('HTTP '+res.status);
     lastPushSig = sig;
+    pendingPush = false;                   // local edits are now safely in the cloud
     setSyncStatus('ok','Synced — shared with everyone');
   }catch(e){
-    setSyncStatus('err','Sync failed — saved locally');
+    setSyncStatus('err','Sync failed — retrying…');
+    clearTimeout(pushTimer); pushTimer = setTimeout(cloudPush, 4000); // keep the edit, try again
   }finally{ cloudBusy = false; }
 }
 
 async function cloudPull(applyAndRender){
-  if(!cloudEnabled()) return false;
+  if(!cloudEnabled() || cloudBusy) return false;
+  // local edits haven't reached the cloud yet — push them instead of overwriting them
+  if(pendingPush){ cloudPush(); return false; }
+  cloudBusy = true;
   setSyncStatus('busy','Loading from cloud…');
   try{
     const res = await fetch(binURL()+'/latest', { headers:{'X-Master-Key':CLOUD.binKey} });
     if(!res.ok) throw new Error('HTTP '+res.status);
     const data = await res.json();
+    // an edit landed while we were fetching — keep it, let the push win
+    if(pendingPush) return false;
     const rec = data.record || {};
     if(rec.teams && Array.isArray(rec.teams)){
-      STATE.points = {...DEFAULT_POINTS, ...(rec.points||{})};
-      STATE.collapsed = rec.collapsed||{};
+      const points = {...DEFAULT_POINTS, ...(rec.points||{})};
+      const collapsed = rec.collapsed||{};
       const fresh = buildFreshTeams();
       const map={}; rec.teams.forEach(t=>map[t.id]=t);
       fresh.forEach(t=>mergeTeam(t, map[t.id]));
-      STATE.teams = fresh;
-      lastPushSig = JSON.stringify({p:STATE.points,t:STATE.teams,c:STATE.collapsed});
-      localStorage.setItem(KEY, JSON.stringify(STATE));
+      const incomingSig = JSON.stringify({p:points,t:fresh,c:collapsed});
+      if(incomingSig!==lastPushSig){    // only touch state/UI when the cloud actually changed
+        STATE.points = points; STATE.collapsed = collapsed; STATE.teams = fresh;
+        lastPushSig = incomingSig;
+        try{ localStorage.setItem(KEY, JSON.stringify(STATE)); }catch(e){}
+        if(applyAndRender) render();
+      }
     }
     setSyncStatus('ok','Synced — shared with everyone');
-    if(applyAndRender) render();
     return true;
   }catch(e){
     setSyncStatus('err','Could not reach cloud');
     return false;
-  }
+  }finally{ cloudBusy = false; }
 }
 
 /* periodic refresh so edits from friends appear */
@@ -606,10 +619,16 @@ function buildFreshTeams(){
 let pushTimer=null;
 function save(silent){
   STATE.theme = document.body.getAttribute('data-theme');
-  localStorage.setItem(KEY, JSON.stringify(STATE));
-  if(!silent) toast('💾 Pool saved');
+  try{
+    localStorage.setItem(KEY, JSON.stringify(STATE));
+    if(!silent) toast('💾 Pool saved');
+  }catch(e){
+    // private-browsing or full storage — let the user know instead of failing silently
+    toast('⚠️ Could not save in this browser — check private mode / storage');
+  }
   stamp();
   if(cloudEnabled()){
+    pendingPush = true;                     // protect this edit from being overwritten by polling
     clearTimeout(pushTimer);
     pushTimer = setTimeout(cloudPush, 800); // debounce rapid edits into one write
   }
